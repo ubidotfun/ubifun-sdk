@@ -94,6 +94,24 @@ export const FeeInventoryGuardAddress: Addresses = {
   [ARC_MAINNET_CHAIN_ID]: "0xA1FEBe120a57bE21EA237477947D3e05Bd329be1",
 };
 
+/**
+ * OrderBook: limit orders and auto-buys on the PositionManager's coins. Funds stay in
+ * the owner's wallet (approve the OrderBook for the input); each fill pulls only what
+ * it swaps and must pay at least the order's price after fees and a 0.1% filler tip.
+ */
+export const OrderBookAddress: Addresses = {
+  [ARC_MAINNET_CHAIN_ID]: "0xd488fB2dD118A360D3b93B0a78c0744e2C212Ce6",
+};
+
+/**
+ * ubi.fun's filler: the app names it on every order, so only it (or the owner) can
+ * fill them, within about a minute of the price fitting. Name it as `filler` to have your
+ * orders filled for you; the zero address lets anyone fill.
+ */
+export const OrderFillerAddress: Addresses = {
+  [ARC_MAINNET_CHAIN_ID]: "0xF687362b896102692F2757aF3E76dc02c9a6CB28",
+};
+
 /** Creator revenue escrow: balances accrue here, claimed as USDC (unwrap=false). */
 export const FeeEscrowAddress: Addresses = {
   [ARC_MAINNET_CHAIN_ID]: "0x678f0D1C045e820Ec1d4806749f2629e1035550e",

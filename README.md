@@ -10,6 +10,7 @@ Derived from the [Flaunch SDK](https://github.com/flayerlabs/flaunch-sdk) and re
 
 - 🚀 Launch memecoins through FlaunchZap, the same one-transaction entry point the app uses
 - 💱 Buy and sell coins through PoolSwap with a referrer address that earns you 5% of the swap fee
+- ⏱️ Limit orders and auto-buys through the OrderBook: funds stay in the wallet until each fill
 - 📊 Quotes from the V4Quoter, pool/tick reads, fair launch and bid wall positions
 - 💰 Claims for every revenue leg: creator revenue, referral rewards, earnings splits, X-handle shares, and the daily USDC holder pool
 - 🔗 Works on Arc mainnet (5042) and Arc testnet (5042002)
@@ -187,6 +188,57 @@ const usdcOut = await sdkRead.getSellQuoteExactInput({
   referrer: myAddress,
 });
 ```
+
+## Limit orders and auto-buys
+
+The OrderBook (`OrderBookAddress`) holds orders for USDC-paired coins. Placing one moves no funds: approve the OrderBook for the input (USDC for a buy, the coin for a sell), then create the order. Each fill pulls only what it swaps, through the same PoolSwap as a trade in the app (same fees, your referrer), and must pay you at least your price after the swap fee and the filler's 0.1% tip.
+
+Name `OrderFillerAddress` as the filler and ubi.fun fills the order within about a minute of the price fitting; nobody but ubi.fun's filler or you can fill it, or wrap its fill in trades of their own. A limit order is one amount (`fills: 1`), which may fill in parts; an auto-buy repeats `amountPerFill` every `interval`, never above its price. ubi.fun's filler takes on orders of at least 15 USDC per buy or sell (a buy's spend, or a sell's value at its limit); the app offers auto-buys as buys only.
+
+```ts
+import {
+  OrderBookAddress,
+  OrderFillerAddress,
+  ReadWriteOrderBook,
+  USDC_ADDRESS,
+  createDrift,
+  minOutAtPrice,
+  orderAllowanceNeeded,
+} from "@ubi.fun/sdk";
+import { erc20Abi, parseUnits } from "viem";
+
+const orderBook = new ReadWriteOrderBook(OrderBookAddress[5042], createDrift({ publicClient, walletClient }));
+
+// An auto-buy: 20 USDC a day for 30 days, never above 0.000001 USDC per coin
+const amountPerFill = parseUnits("20", 6);
+const fills = 30;
+const minOutPerFill = minOutAtPrice({ buy: true, amountPerFill, price: "0.000001" });
+
+// Approve exactly what your open orders on USDC and this one can spend
+const ids = await orderBook.ordersOf(myAddress);
+const orders = await Promise.all(ids.map((id) => orderBook.getOrder(id)));
+const now = Math.floor(Date.now() / 1000);
+const needed = orderAllowanceNeeded({ orders, input: USDC_ADDRESS, newTotal: amountPerFill * BigInt(fills), now });
+await walletClient.writeContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "approve", args: [OrderBookAddress[5042], needed] });
+
+await orderBook.createOrder({
+  token: coinAddress,
+  buy: true,
+  amountPerFill,
+  minOutPerFill,
+  fills,
+  interval: 86_400,
+  expiresAt: now + 32 * 86_400,
+  referrer: myAddress,
+  filler: OrderFillerAddress[5042],
+});
+
+// Later: read it back, or cancel (the approval stays yours to revoke)
+const [orderId] = (await orderBook.ordersOf(myAddress)).slice(-1);
+await orderBook.cancel(orderId);
+```
+
+`orderLimitPrice(order)` reads an order's limit back as USDC per coin, and `isOrderOpen(order, now)` tells open orders from filled, cancelled or expired ones. The hosted MCP server has the same as `get_orders`, `prepare_order` and `prepare_cancel_order`.
 
 ## Claims
 

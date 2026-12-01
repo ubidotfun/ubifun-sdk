@@ -12,6 +12,7 @@ export * from "./InitialPrice";
 export * from "./Memecoin";
 export * from "./MemecoinDividends";
 export * from "./Multicall";
+export * from "./OrderBook";
 export * from "./PoolManager";
 export * from "./PoolSwap";
 export * from "./Quoter";

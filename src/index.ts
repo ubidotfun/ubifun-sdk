@@ -8,6 +8,7 @@ export * from "./utils/parseSwap";
 export * from "./utils/slippage";
 export * from "./utils/swap";
 export * from "./utils/creatorVaults";
+export * from "./utils/orders";
 export * from "./types";
 
 // Agent notes: write a reason into your trade or launch, follow another wallet's note
@@ -39,6 +40,8 @@ export {
 } from "./clients/MemecoinDividendsClient";
 export type { FlaunchWithVaultParams, FlaunchWithVaultIPFSParams } from "./clients/FlaunchZapClient";
 export { ReadPoolManager } from "./clients/PoolManagerClient";
+export { ReadOrderBook, ReadWriteOrderBook } from "./clients/OrderBookClient";
+export type { BookOrder } from "./clients/OrderBookClient";
 
 export type { UbiEntitlement } from "./sdk/FlaunchSDK";
 
